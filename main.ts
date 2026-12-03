@@ -30,10 +30,19 @@ if (!Array.isArray(parsed.posts) || parsed.posts.length < 1 || parsed.posts.leng
   process.exit(1);
 }
 for (const post of parsed.posts) {
-  if (typeof post !== 'string' || !post.startsWith('https://x.com/akibaradesu/status/')) {
+  // A post address is the account prefix plus a purely numeric status id;
+  // anything else (a placeholder, a profile link, a mistyped id) is refused
+  // here so a bad list fails loudly instead of reaching the house.
+  if (typeof post !== 'string' || !/^https:\/\/x\.com\/akibaradesu\/status\/\d+$/.test(post)) {
     console.error(`not an @akibaradesu post URL: ${String(post)}`);
     process.exit(1);
   }
+}
+// One post per pool post: the same address twice in the list is a drafting
+// error, so refuse it here rather than hand the house a padded list.
+if (new Set(parsed.posts).size !== parsed.posts.length) {
+  console.error('POSTS.json names the same post more than once');
+  process.exit(1);
 }
 
 copyFileSync(join(BOT_DIR, 'POSTS.json'), join(OUTPUT_DIR, 'POSTS.json'));
